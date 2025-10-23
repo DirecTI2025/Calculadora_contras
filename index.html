@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora de Contraseñas</title>
+  <script src="zxcvbn.js"></script> <!-- Asegúrate de tener este archivo -->
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      padding: 30px;
+      text-align: center;
+    }
+    input {
+      padding: 10px;
+      width: 300px;
+      font-size: 16px;
+    }
+    #bar-container {
+      width: 300px;
+      height: 10px;
+      background: #ddd;
+      margin: 20px auto;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    #bar {
+      height: 100%;
+      width: 0%;
+      background: #d32f2f;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+    #result {
+      margin-top: 15px;
+      font-weight: bold;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <h2>¿Qué tan fuerte es tu contraseña?</h2>
+  <input type="password" id="password" placeholder="Escribe tu contraseña" oninput="checkStrength()">
+  <div id="bar-container"><div id="bar"></div></div>
+  <p id="result"></p>
+
+  <script>
+    function traducirSugerencias(sugerencias) {
+      const diccionario = [
+        { en: "Add another word", es: "Agrega una o dos palabras más. Las palabras poco comunes son mejores." },
+        { en: "Avoid sequences", es: "Evita secuencias." },
+        { en: "Avoid repeated", es: "Evita palabras y caracteres repetidos." },
+        { en: "Avoid dates", es: "Evita fechas y años que estén relacionados contigo." },
+        { en: "Capitalization doesn't help", es: "Las mayúsculas no ayudan mucho." },
+        { en: "Don't use keyboard patterns", es: "No uses patrones de teclado como 'qwerty' o 'asdfgh'." },
+        { en: "Straight rows", es: "Las filas rectas de teclas son fáciles de adivinar." },
+        { en: "Use a few words", es: "Usa algunas palabras, evita frases comunes." },
+        { en: "No need for symbols, digits, or uppercase letters", es: "Usa símbolos, números o letras mayúsculas para mejorar tu contraseña." }
+      ];
+      return sugerencias.map(sug => {
+        const match = diccionario.find(item => sug.toLowerCase().includes(item.en.toLowerCase()));
+        return match ? match.es : sug;
+      }).join(" ");
+    }
+
+    function traducirAdvertencia(warning) {
+      const diccionario = [
+        { en: "top-10 common password", es: "Esta es una de las 10 contraseñas más comunes." },
+        { en: "top-100 common password", es: "Esta es una de las 100 contraseñas más comunes." },
+        { en: "very common password", es: "Esta es una contraseña muy común." },
+        { en: "similar to a commonly used password", es: "Esto es similar a una contraseña común." },
+        { en: "word by itself", es: "Una sola palabra es fácil de adivinar." },
+        { en: "Names and surnames", es: "Los nombres y apellidos por sí solos son fáciles de adivinar." },
+        { en: "Repeats like", es: "Repeticiones como esta son fáciles de adivinar." },
+        { en: "Sequences like", es: "Secuencias como 'abc' o '6543' son fáciles de adivinar." }
+      ];
+      for (const item of diccionario) {
+        if (warning.toLowerCase().includes(item.en.toLowerCase())) {
+          return item.es;
+        }
+      }
+      return warning;
+    }
+
+    function checkStrength() {
+      const pwd = document.getElementById("password").value;
+      const resultEl = document.getElementById("result");
+      const bar = document.getElementById("bar");
+
+      if (pwd.trim() === "") {
+        resultEl.innerText = "";
+        bar.style.width = "0%";
+        bar.style.backgroundColor = "#d32f2f";
+        return;
+      }
+
+      // ⚠️ Forzar debilidad si la contraseña es "Inicio.01"
+      if (pwd === "Inicio.01") {
+        resultEl.innerText = "Fortaleza: Muy débil 🔓 — Esta contraseña es fácil de adivinar. — Evita palabras comunes y agrega más complejidad.";
+        bar.style.width = "20%";
+        bar.style.backgroundColor = "#d32f2f";
+        return;
+      }
+
+      const result = zxcvbn(pwd);
+      const score = result.score;
+      const feedback = traducirSugerencias(result.feedback.suggestions);
+      const warning = traducirAdvertencia(result.feedback.warning || "");
+      const output = [
+        "Muy débil 🔓",
+        "Débil ⚠️",
+        "Aceptable 🔐",
+        "Fuerte ✅",
+        "Muy fuerte 🛡️"
+      ];
+      resultEl.innerText = `Fortaleza: ${output[score]}${warning ? " — " + warning : ""}${feedback ? " — " + feedback : ""}`;
+
+      const colores = ["#d32f2f", "#f57c00", "#fbc02d", "#388e3c", "#1976d2"];
+      bar.style.width = `${(score + 1) * 20}%`;
+      bar.style.backgroundColor = colores[score];
+    }
+  </script>
+</body>
+</html>
